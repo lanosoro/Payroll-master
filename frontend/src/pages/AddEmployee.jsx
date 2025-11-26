@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useMutation, useQuery } from 'react-query'
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation } from 'react-query';
 import {
   Box,
   Paper,
@@ -10,188 +10,138 @@ import {
   Grid,
   MenuItem,
   Divider,
-  Alert
-} from '@mui/material'
-import { Save, Cancel } from '@mui/icons-material'
-import { toast } from 'react-toastify'
-import { employeeService } from '../services/employeeService'
-import { primaryButtonStyle } from '../styles/buttonStyles'
+} from '@mui/material';
+import { Save, Cancel } from '@mui/icons-material';
+import { toast } from 'react-toastify';
+import { employeeService } from '../services/employeeService';
+import { primaryButtonStyle } from '../styles/buttonStyles';
+
+const initialFormData = {
+  employee_number: '',
+  first_name: '',
+  last_name: '',
+  middle_name: '',
+  national_id: '',
+  kra_pin: '',
+  date_of_birth: '',
+  gender: '',
+  phone_number: '',
+  personal_email: '',
+  work_email: '',
+  physical_address: '',
+  employment_type: 'permanent',
+  hire_date: '',
+  department_id: '',
+  position_id: '',
+  basic_salary: '',
+  employment_status: 'active',
+};
 
 export default function AddEmployee() {
-  const navigate = useNavigate()
-  const [formData, setFormData] = useState({
-    employee_number: '',
-    first_name: '',
-    last_name: '',
-    middle_name: '',
-    national_id: '',
-    kra_pin: '',
-    date_of_birth: '',
-    gender: '',
-    phone_number: '',
-    personal_email: '',
-    work_email: '',
-    physical_address: '',
-    employment_type: 'permanent',
-    hire_date: '',
-    department_id: '',
-    position_id: '',
-    basic_salary: '',
-    employment_status: 'active'
-  })
-
-  const [errors, setErrors] = useState({})
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState(initialFormData);
+  const [errors, setErrors] = useState({});
 
   const createMutation = useMutation(employeeService.createEmployee, {
     onSuccess: () => {
-      toast.success('Employee added successfully!')
-      navigate('/employees')
+      toast.success('Employee added successfully!');
+      navigate('/employees');
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || 'Failed to add employee')
-    }
-  })
+      toast.error(error.response?.data?.message || 'Failed to add employee');
+    },
+  });
 
+  // Generic input change handler
   const handleChange = (e) => {
-    const { name, value } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }))
-    // Clear error for this field
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+
     if (errors[name]) {
-      setErrors(prev => ({
-        ...prev,
-        [name]: null
-      }))
+      setErrors((prev) => ({ ...prev, [name]: null }));
     }
-  }
+  };
 
+  // Form validation
   const validateForm = () => {
-    const newErrors = {}
+    const newErrors = {};
 
-    // Required field validations
-    if (!formData.first_name) {
-      newErrors.first_name = 'First name is required'
-    } else if (formData.first_name.length < 2) {
-      newErrors.first_name = 'First name must be at least 2 characters'
-    } else if (!/^[a-zA-Z\s]+$/.test(formData.first_name)) {
-      newErrors.first_name = 'First name should only contain letters'
+    const stringFields = ['first_name', 'last_name', 'employee_number', 'national_id'];
+    stringFields.forEach((field) => {
+      if (!formData[field]) newErrors[field] = 'This field is required';
+    });
+
+    if (formData.first_name && !/^[a-zA-Z\s]+$/.test(formData.first_name)) {
+      newErrors.first_name = 'First name should contain only letters';
     }
 
-    if (!formData.last_name) {
-      newErrors.last_name = 'Last name is required'
-    } else if (formData.last_name.length < 2) {
-      newErrors.last_name = 'Last name must be at least 2 characters'
-    } else if (!/^[a-zA-Z\s]+$/.test(formData.last_name)) {
-      newErrors.last_name = 'Last name should only contain letters'
+    if (formData.last_name && !/^[a-zA-Z\s]+$/.test(formData.last_name)) {
+      newErrors.last_name = 'Last name should contain only letters';
     }
 
-    if (!formData.employee_number) {
-      newErrors.employee_number = 'Employee number is required'
-    } else if (formData.employee_number.length < 3) {
-      newErrors.employee_number = 'Employee number must be at least 3 characters'
-    }
+    // Phone number validation
+    if (!formData.phone_number) newErrors.phone_number = 'Phone number is required';
+    else if (!/^\+?[\d\s-()]+$/.test(formData.phone_number))
+      newErrors.phone_number = 'Invalid phone number format';
+    else if (formData.phone_number.replace(/\D/g, '').length < 10)
+      newErrors.phone_number = 'Phone number must be at least 10 digits';
 
-    if (!formData.national_id) {
-      newErrors.national_id = 'National ID is required'
-    } else if (formData.national_id.length < 6) {
-      newErrors.national_id = 'National ID must be at least 6 characters'
-    }
-
-    if (!formData.phone_number) {
-      newErrors.phone_number = 'Phone number is required'
-    } else if (!/^\+?[\d\s-()]+$/.test(formData.phone_number)) {
-      newErrors.phone_number = 'Invalid phone number format'
-    } else if (formData.phone_number.replace(/\D/g, '').length < 10) {
-      newErrors.phone_number = 'Phone number must be at least 10 digits'
-    }
-
-    // Email validations
-    if (formData.personal_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.personal_email)) {
-      newErrors.personal_email = 'Invalid email format'
-    }
-
-    if (formData.work_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.work_email)) {
-      newErrors.work_email = 'Invalid email format'
-    }
-
-    // Date validations
-    if (!formData.date_of_birth) {
-      newErrors.date_of_birth = 'Date of birth is required'
-    } else {
-      const dob = new Date(formData.date_of_birth)
-      const today = new Date()
-      const age = today.getFullYear() - dob.getFullYear()
-      if (age < 18) {
-        newErrors.date_of_birth = 'Employee must be at least 18 years old'
-      } else if (age > 100) {
-        newErrors.date_of_birth = 'Invalid date of birth'
+    // Email validation
+    ['personal_email', 'work_email'].forEach((email) => {
+      if (formData[email] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData[email])) {
+        newErrors[email] = 'Invalid email format';
       }
+    });
+
+    // Date validation
+    if (!formData.date_of_birth) newErrors.date_of_birth = 'Date of birth is required';
+    else {
+      const dob = new Date(formData.date_of_birth);
+      const age = new Date().getFullYear() - dob.getFullYear();
+      if (age < 18) newErrors.date_of_birth = 'Employee must be at least 18 years old';
+      else if (age > 100) newErrors.date_of_birth = 'Invalid date of birth';
     }
 
-    if (!formData.hire_date) {
-      newErrors.hire_date = 'Hire date is required'
-    } else {
-      const hireDate = new Date(formData.hire_date)
-      const today = new Date()
-      if (hireDate > today) {
-        newErrors.hire_date = 'Hire date cannot be in the future'
-      }
-    }
+    if (!formData.hire_date) newErrors.hire_date = 'Hire date is required';
+    else if (new Date(formData.hire_date) > new Date())
+      newErrors.hire_date = 'Hire date cannot be in the future';
 
-    if (!formData.gender) {
-      newErrors.gender = 'Gender is required'
-    }
+    if (!formData.gender) newErrors.gender = 'Gender is required';
+    if (!formData.employment_type) newErrors.employment_type = 'Employment type is required';
 
-    if (!formData.employment_type) {
-      newErrors.employment_type = 'Employment type is required'
-    }
+    if (formData.basic_salary && parseFloat(formData.basic_salary) < 0)
+      newErrors.basic_salary = 'Salary must be a positive number';
 
-    // Salary validation
-    if (formData.basic_salary && parseFloat(formData.basic_salary) < 0) {
-      newErrors.basic_salary = 'Salary must be a positive number'
-    }
+    if (formData.kra_pin && !/^[A-Z]\d{9}[A-Z]$/.test(formData.kra_pin))
+      newErrors.kra_pin = 'Invalid KRA PIN format (e.g., A000000000B)';
 
-    // KRA PIN validation (Kenya format)
-    if (formData.kra_pin && !/^[A-Z]\d{9}[A-Z]$/.test(formData.kra_pin)) {
-      newErrors.kra_pin = 'Invalid KRA PIN format (e.g., A000000000B)'
-    }
-
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = (e) => {
-    e.preventDefault()
+    e.preventDefault();
+    if (validateForm()) createMutation.mutate(formData);
+    else toast.error('Please fix the errors in the form');
+  };
 
-    if (validateForm()) {
-      createMutation.mutate(formData)
-    } else {
-      toast.error('Please fill in all required fields')
-    }
-  }
-
-  const handleCancel = () => {
-    navigate('/employees')
-  }
+  const handleCancel = () => navigate('/employees');
 
   return (
     <Box>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>Add New Employee</Typography>
-      </Box>
+      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
+        Add New Employee
+      </Typography>
 
       <Paper sx={{ p: 4 }}>
         <form onSubmit={handleSubmit}>
           {/* Personal Information */}
-          <Typography variant="h6" gutterBottom sx={{ color: 'primary.main', fontWeight: 600 }}>
+          <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 600, mb: 2 }}>
             Personal Information
           </Typography>
           <Divider sx={{ mb: 3 }} />
-
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Employee Number"
@@ -203,8 +153,7 @@ export default function AddEmployee() {
                 helperText={errors.employee_number}
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="First Name"
@@ -216,18 +165,7 @@ export default function AddEmployee() {
                 helperText={errors.first_name}
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <TextField
-                fullWidth
-                label="Middle Name"
-                name="middle_name"
-                value={formData.middle_name}
-                onChange={handleChange}
-              />
-            </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Last Name"
@@ -239,8 +177,16 @@ export default function AddEmployee() {
                 helperText={errors.last_name}
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Middle Name"
+                name="middle_name"
+                value={formData.middle_name}
+                onChange={handleChange}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="National ID"
@@ -252,26 +198,24 @@ export default function AddEmployee() {
                 helperText={errors.national_id}
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="KRA PIN"
                 name="kra_pin"
                 value={formData.kra_pin}
                 onChange={handleChange}
+                placeholder="A000000000B"
                 error={!!errors.kra_pin}
                 helperText={errors.kra_pin}
-                placeholder="A000000000B"
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Date of Birth"
-                name="date_of_birth"
                 type="date"
+                name="date_of_birth"
                 value={formData.date_of_birth}
                 onChange={handleChange}
                 InputLabelProps={{ shrink: true }}
@@ -280,8 +224,7 @@ export default function AddEmployee() {
                 helperText={errors.date_of_birth}
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 select
@@ -298,8 +241,7 @@ export default function AddEmployee() {
                 <MenuItem value="other">Other</MenuItem>
               </TextField>
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Phone Number"
@@ -312,7 +254,6 @@ export default function AddEmployee() {
                 helperText={errors.phone_number}
               />
             </Grid>
-
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
@@ -325,7 +266,6 @@ export default function AddEmployee() {
                 helperText={errors.personal_email}
               />
             </Grid>
-
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
@@ -338,7 +278,6 @@ export default function AddEmployee() {
                 helperText={errors.work_email}
               />
             </Grid>
-
             <Grid item xs={12}>
               <TextField
                 fullWidth
@@ -353,13 +292,12 @@ export default function AddEmployee() {
           </Grid>
 
           {/* Employment Information */}
-          <Typography variant="h6" gutterBottom sx={{ color: 'primary.main', fontWeight: 600, mt: 4 }}>
+          <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 600, mt: 4, mb: 2 }}>
             Employment Information
           </Typography>
           <Divider sx={{ mb: 3 }} />
-
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 select
@@ -377,13 +315,12 @@ export default function AddEmployee() {
                 <MenuItem value="intern">Intern</MenuItem>
               </TextField>
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Hire Date"
-                name="hire_date"
                 type="date"
+                name="hire_date"
                 value={formData.hire_date}
                 onChange={handleChange}
                 InputLabelProps={{ shrink: true }}
@@ -392,13 +329,12 @@ export default function AddEmployee() {
                 helperText={errors.hire_date}
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 label="Basic Salary"
-                name="basic_salary"
                 type="number"
+                name="basic_salary"
                 value={formData.basic_salary}
                 onChange={handleChange}
                 placeholder="50000"
@@ -406,8 +342,7 @@ export default function AddEmployee() {
                 helperText={errors.basic_salary}
               />
             </Grid>
-
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
                 select
@@ -447,5 +382,5 @@ export default function AddEmployee() {
         </form>
       </Paper>
     </Box>
-  )
+  );
 }
